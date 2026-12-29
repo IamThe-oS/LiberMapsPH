@@ -1,0 +1,82 @@
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root[data-theme='light'] {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --raised: #eceff4;
+  --border: rgba(17, 24, 39, 0.08);
+  --border-strong: rgba(17, 24, 39, 0.16);
+  --ink: #111827;
+  --ink-2: #4b5565;
+  --ink-3: #6b7487;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(29, 78, 216, 0.08);
+  --pin-selected: #dc4c3e;
+  --open: #15803d;
+  --closed: #dc2626;
+  --star: #d97706;
+  --shadow-float: 0 10px 30px rgba(17, 24, 39, 0.12);
+}
+
+:root[data-theme='dark'] {
+  --bg: #0b0d14;
+  --surface: #11141c;
+  --raised: #1a1e28;
+  --border: rgba(238, 240, 245, 0.09);
+  --border-strong: rgba(238, 240, 245, 0.18);
+  --ink: #eef0f5;
+  --ink-2: #a3a9b8;
+  --ink-3: #7a8296;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-fg: #0b0d14;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --pin-selected: #f06455;
+  --open: #4cc38a;
+  --closed: #e5484d;
+  --star: #f59e0b;
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+}
+
+.hairline {
+  border-color: var(--border);
+}
+
+.hairline-strong {
+  border-color: var(--border-strong);
+}
+
+.shadow-float {
+  box-shadow: var(--shadow-float);
+}
+
+/* Keep Leaflet controls aligned with our Crisp Slate theme */
+.leaflet-container {
+  font-family: inherit;
+  background-color: var(--bg);
+}
+
+.leaflet-control-zoom a {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--border) !important;
+}
+
+.leaflet-control-attribution {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  color: #4b5565 !important;
+  font-size: 10px !important;
+}
