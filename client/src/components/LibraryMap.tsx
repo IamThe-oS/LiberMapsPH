@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet.markercluster';
+import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import { Layers } from 'lucide-react';
 import type { Library } from '../types/library';
 import { useTheme } from '../context/ThemeContext';
@@ -31,6 +33,15 @@ const BASEMAPS: Record<
 
 const PH_CENTER: [number, number] = [12.8797, 121.774];
 
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 function MapViewportSync({ selected }: { selected: Library | null }) {
   const map = useMap();
 
@@ -39,6 +50,74 @@ function MapViewportSync({ selected }: { selected: Library | null }) {
     const [lng, lat] = selected.geometry.coordinates;
     map.flyTo([lat, lng], Math.max(map.getZoom(), 11), { duration: 0.6 });
   }, [map, selected]);
+
+  return null;
+}
+
+function ClusterLayer({
+  libraries,
+  selected,
+  theme,
+  onSelect,
+}: {
+  libraries: Library[];
+  selected: Library | null;
+  theme: 'light' | 'dark';
+  onSelect: (library: Library) => void;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    const accentColor = theme === 'dark' ? '#3B82F6' : '#1D4ED8';
+    const selectedColor = theme === 'dark' ? '#F06455' : '#DC4C3E';
+    const strokeColor = theme === 'dark' ? '#11141C' : '#FFFFFF';
+
+    const clusterGroup = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 42,
+      spiderfyOnMaxZoom: true,
+      iconCreateFunction(cluster) {
+        const count = cluster.getChildCount();
+        return L.divIcon({
+          html: `<span>${count}</span>`,
+          className: 'libermaps-cluster',
+          iconSize: L.point(38, 38),
+        });
+      },
+    });
+
+    for (const library of libraries) {
+      const [lng, lat] = library.geometry.coordinates;
+      const isSelected = selected?.id === library.id;
+      const size = isSelected ? 20 : 14;
+      const fill = isSelected ? selectedColor : accentColor;
+
+      const marker = L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};border:2.5px solid ${strokeColor};box-shadow:0 2px 6px rgba(0,0,0,0.22);"></div>`,
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+        }),
+      });
+
+      marker.bindTooltip(
+        `<div style="font-size:12px;font-weight:500;">${escapeHtml(library.name)}</div>` +
+          `<div style="font-size:11px;opacity:0.75;">${escapeHtml(library.type)} · ${
+            library.openNow ? 'Open' : 'Closed'
+          }</div>`,
+        { direction: 'top', offset: [0, -8] }
+      );
+
+      marker.on('click', () => onSelect(library));
+      clusterGroup.addLayer(marker);
+    }
+
+    map.addLayer(clusterGroup);
+    return () => {
+      map.removeLayer(clusterGroup);
+    };
+  }, [map, libraries, selected, theme, onSelect]);
 
   return null;
 }
@@ -62,8 +141,6 @@ export function LibraryMap({ libraries, selected, onSelect }: LibraryMapProps) {
   }, [theme]);
 
   const activeLayer = BASEMAPS[basemap];
-  const accentColor = theme === 'dark' ? '#3B82F6' : '#1D4ED8';
-  const selectedColor = theme === 'dark' ? '#F06455' : '#DC4C3E';
 
   return (
     <div className="relative w-full h-full">
@@ -77,34 +154,7 @@ export function LibraryMap({ libraries, selected, onSelect }: LibraryMapProps) {
         {activeLayer.labelsUrl && <TileLayer url={activeLayer.labelsUrl} opacity={0.85} />}
 
         <MapViewportSync selected={selected} />
-
-        {libraries.map((library) => {
-          const [lng, lat] = library.geometry.coordinates;
-          const isSelected = selected?.id === library.id;
-          return (
-            <CircleMarker
-              key={library.id}
-              center={[lat, lng]}
-              radius={isSelected ? 10 : 7}
-              pathOptions={{
-                color: theme === 'dark' ? '#11141C' : '#FFFFFF',
-                weight: 2.5,
-                fillColor: isSelected ? selectedColor : accentColor,
-                fillOpacity: 1,
-              }}
-              eventHandlers={{
-                click: () => onSelect(library),
-              }}
-            >
-              <Tooltip direction="top" offset={[0, -8]}>
-                <div className="text-xs font-medium">{library.name}</div>
-                <div className="text-[11px] opacity-75">
-                  {library.type} · {library.openNow ? 'Open' : 'Closed'}
-                </div>
-              </Tooltip>
-            </CircleMarker>
-          );
-        })}
+        <ClusterLayer libraries={libraries} selected={selected} theme={theme} onSelect={onSelect} />
       </MapContainer>
 
       {/* Built-in Road / Satellite / Dark Layer Switcher */}
