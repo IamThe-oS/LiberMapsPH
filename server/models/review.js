@@ -1,16 +1,30 @@
 const mongoose = require('mongoose');
+
 const { Schema } = mongoose;
 
-const reviewSchema = new Schema({
-    body: String,
-    rating: Number,
-    reviewDate: String,
+const reviewSchema = new Schema(
+  {
+    body: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    rating: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 5,
+    },
     author: {
-        type: Schema.Types.ObjectId,
-        ref: 'User'
-    },   
-    })
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
-const Review = mongoose.model('Review', reviewSchema);
-
-module.exports = Review;
+module.exports = mongoose.model('Review', reviewSchema);
