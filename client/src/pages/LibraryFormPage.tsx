@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, RotateCcw, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import { LIBRARY_TYPES, OPERATING_DAYS, type LibraryImage, type LibraryType } from '../types/library';
+import { LocationPickerMap } from '../components/LocationPickerMap';
 
 export function LibraryFormPage() {
   const { id } = useParams();
@@ -29,6 +30,8 @@ export function LibraryFormPage() {
   const [amenitiesInput, setAmenitiesInput] = useState('');
   const [existingImages, setExistingImages] = useState<LibraryImage[]>([]);
   const [deleteImages, setDeleteImages] = useState<string[]>([]);
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
   const [files, setFiles] = useState<FileList | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -52,6 +55,9 @@ export function LibraryFormPage() {
         setAmenitiesInput(library.amenities.join(', '));
         setExistingImages(library.images);
         setDeleteImages([]);
+        const [lng, lat] = library.geometry.coordinates;
+        setLongitude(lng);
+        setLatitude(lat);
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Could not load library'));
   }, [id]);
@@ -94,6 +100,11 @@ export function LibraryFormPage() {
           .filter(Boolean)
       )
     );
+
+    if (latitude !== null && longitude !== null) {
+      formData.append('latitude', String(latitude));
+      formData.append('longitude', String(longitude));
+    }
 
     if (isEdit && deleteImages.length > 0) {
       formData.append('deleteImages', JSON.stringify(deleteImages));
@@ -210,6 +221,39 @@ export function LibraryFormPage() {
                   className="w-full h-9 px-3 rounded-lg bg-surface border hairline-strong text-ink focus:outline-none focus:border-accent"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-ink-2">
+                  Pin exact location on map (optional — overrides auto-geocoding)
+                </span>
+                {latitude !== null && longitude !== null && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLatitude(null);
+                      setLongitude(null);
+                    }}
+                    className="text-ink-3 hover:text-ink transition-colors"
+                  >
+                    Clear pin
+                  </button>
+                )}
+              </div>
+              <LocationPickerMap
+                latitude={latitude}
+                longitude={longitude}
+                onChange={(lat, lng) => {
+                  setLatitude(lat);
+                  setLongitude(lng);
+                }}
+              />
+              <p className="text-[11px] font-mono tabular-nums text-ink-3">
+                {latitude !== null && longitude !== null
+                  ? `Selected: ${latitude.toFixed(5)}° N, ${longitude.toFixed(5)}° E`
+                  : 'No pin set — coordinates will be geocoded from the address.'}
+              </p>
             </div>
 
             <div className="space-y-1">
