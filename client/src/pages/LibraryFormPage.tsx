@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
-import { LIBRARY_TYPES, OPERATING_DAYS, type LibraryType } from '../types/library';
+import { LIBRARY_TYPES, OPERATING_DAYS, type LibraryImage, type LibraryType } from '../types/library';
 
 export function LibraryFormPage() {
   const { id } = useParams();
@@ -27,6 +27,8 @@ export function LibraryFormPage() {
     'Friday',
   ]);
   const [amenitiesInput, setAmenitiesInput] = useState('');
+  const [existingImages, setExistingImages] = useState<LibraryImage[]>([]);
+  const [deleteImages, setDeleteImages] = useState<string[]>([]);
   const [files, setFiles] = useState<FileList | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -48,6 +50,8 @@ export function LibraryFormPage() {
         setCloseTime(library.closeTime);
         setOperatingDays(library.operatingDays);
         setAmenitiesInput(library.amenities.join(', '));
+        setExistingImages(library.images);
+        setDeleteImages([]);
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Could not load library'));
   }, [id]);
@@ -55,6 +59,12 @@ export function LibraryFormPage() {
   const toggleDay = (day: string) => {
     setOperatingDays((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
+
+  const toggleDeleteImage = (filename: string) => {
+    setDeleteImages((prev) =>
+      prev.includes(filename) ? prev.filter((f) => f !== filename) : [...prev, filename]
     );
   };
 
@@ -84,6 +94,10 @@ export function LibraryFormPage() {
           .filter(Boolean)
       )
     );
+
+    if (isEdit && deleteImages.length > 0) {
+      formData.append('deleteImages', JSON.stringify(deleteImages));
+    }
 
     if (files) {
       Array.from(files).forEach((file) => formData.append('images', file));
@@ -304,9 +318,54 @@ export function LibraryFormPage() {
               />
             </div>
 
+            {isEdit && existingImages.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="block text-xs text-ink-2">
+                  Current photos ({existingImages.length - deleteImages.length} kept)
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {existingImages.map((img) => {
+                    const marked = deleteImages.includes(img.filename);
+                    return (
+                      <div
+                        key={img.filename}
+                        className="relative rounded-lg overflow-hidden border hairline bg-raised"
+                      >
+                        <img
+                          src={img.thumbnail || img.url}
+                          alt=""
+                          className={`w-full h-24 object-cover transition-opacity ${
+                            marked ? 'opacity-30 grayscale' : 'opacity-100'
+                          }`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleDeleteImage(img.filename)}
+                          className="absolute bottom-1.5 right-1.5 h-6 px-2 rounded-md border hairline bg-surface/95 text-[11px] font-medium flex items-center gap-1 transition-colors"
+                          style={{ color: marked ? 'var(--ink)' : 'var(--closed)' }}
+                        >
+                          {marked ? (
+                            <>
+                              <RotateCcw size={11} strokeWidth={1.75} />
+                              Undo
+                            </>
+                          ) : (
+                            <>
+                              <Trash2 size={11} strokeWidth={1.75} />
+                              Remove
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="space-y-1">
               <label htmlFor="lib-images" className="block text-xs text-ink-2">
-                Photos (JPEG, PNG, WebP — max 5 MB)
+                {isEdit ? 'Add more photos' : 'Photos'} (JPEG, PNG, WebP — max 5 MB)
               </label>
               <input
                 id="lib-images"

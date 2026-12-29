@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Pencil, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Pencil, Trash2, X } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { Library } from '../types/library';
@@ -22,6 +23,11 @@ export function LibraryDetailSheet({
   const { user } = useAuth();
   const isAuthor = Boolean(user && user.id === library.author.id);
   const [lng, lat] = library.geometry.coordinates;
+  const [activeImage, setActiveImage] = useState(0);
+
+  useEffect(() => {
+    setActiveImage(0);
+  }, [library.id]);
 
   const handleDelete = async () => {
     if (!window.confirm(`Delete "${library.name}"? This cannot be undone.`)) return;
@@ -92,12 +98,62 @@ export function LibraryDetailSheet({
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {library.images.length > 0 && (
-          <div className="grid grid-cols-1 gap-2">
-            <img
-              src={library.images[0].url}
-              alt={library.name}
-              className="w-full h-40 object-cover rounded-lg border hairline"
-            />
+          <div className="space-y-2">
+            <div className="relative group">
+              <img
+                src={library.images[Math.min(activeImage, library.images.length - 1)].url}
+                alt={`${library.name} (${activeImage + 1} of ${library.images.length})`}
+                className="w-full h-44 object-cover rounded-lg border hairline"
+              />
+              {library.images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous image"
+                    onClick={() =>
+                      setActiveImage((i) => (i - 1 + library.images.length) % library.images.length)
+                    }
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface/90 border hairline text-ink flex items-center justify-center hover:bg-surface transition-colors"
+                  >
+                    <ChevronLeft size={14} strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next image"
+                    onClick={() => setActiveImage((i) => (i + 1) % library.images.length)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-surface/90 border hairline text-ink flex items-center justify-center hover:bg-surface transition-colors"
+                  >
+                    <ChevronRight size={14} strokeWidth={1.75} />
+                  </button>
+                  <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-surface/90 border hairline text-[11px] font-mono tabular-nums text-ink">
+                    {Math.min(activeImage, library.images.length - 1) + 1} / {library.images.length}
+                  </span>
+                </>
+              )}
+            </div>
+            {library.images.length > 1 && (
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                {library.images.map((img, idx) => (
+                  <button
+                    key={img.filename}
+                    type="button"
+                    onClick={() => setActiveImage(idx)}
+                    aria-label={`View image ${idx + 1}`}
+                    className="shrink-0 rounded-md overflow-hidden border transition-colors"
+                    style={{
+                      borderColor: idx === activeImage ? 'var(--accent)' : 'var(--border)',
+                      opacity: idx === activeImage ? 1 : 0.65,
+                    }}
+                  >
+                    <img
+                      src={img.thumbnail || img.url}
+                      alt=""
+                      className="w-12 h-9 object-cover block"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
